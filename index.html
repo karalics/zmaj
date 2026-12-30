@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ZMAJ FIZIR — Vazdušna borba iznad Beograda i Zemuna</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" data-i18n-aria="canvasAria" aria-label="Zmaj Fizir polje za vazdušnu borbu"></canvas>
+
+    <!-- IN-GAME HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <!-- Left: Aircraft status & maneuvers -->
+        <div class="hud-panel hud-left">
+          <div class="hud-plane-header">
+            <span class="roundel-mini" aria-hidden="true"></span>
+            <div>
+              <div id="hud-plane-name" class="hud-label">ZMAJ FIZIR FN</div>
+              <div id="hud-plane-sub" class="hud-sub">ZMAJ-01 · Zemun · Dvokrilac</div>
+            </div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label-row">
+              <span data-i18n="hudHull">TRUP</span>
+              <span id="hud-hp-text">100 / 100</span>
+            </div>
+            <div class="meter-track">
+              <div id="hud-hp-bar" class="meter-fill meter-hp" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="maneuver-row">
+            <div id="hud-roll-badge" class="maneuver-badge ready">
+              <span class="maneuver-key">SHIFT</span>
+              <span class="maneuver-name" data-i18n="hudRoll">Valjak</span>
+              <div class="maneuver-cd-track"><div id="hud-roll-cd" class="maneuver-cd-fill"></div></div>
+            </div>
+            <div id="hud-loop-badge" class="maneuver-badge ready">
+              <span class="maneuver-key">E</span>
+              <span class="maneuver-name" data-i18n="hudLoop">Petlja</span>
+              <div class="maneuver-cd-track"><div id="hud-loop-cd" class="maneuver-cd-fill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center: Wave & Funkspruch -->
+        <div class="hud-center">
+          <div class="wave-plaque">
+            <span id="hud-wave-label">TALAS 1</span>
+            <span class="plaque-dot">◆</span>
+            <span id="hud-wave-title">Izviđanje na Savi</span>
+          </div>
+          <div id="hud-radio-box" class="radio-box">
+            <span class="radio-tag" data-i18n="hudRadioTag">VEZA</span>
+            <span id="hud-radio-text">Zemaljska stanica Bežanija spremna.</span>
+          </div>
+        </div>
+
+        <!-- Right: Score, Combo, Belgrade Defense, Controls -->
+        <div class="hud-panel hud-right">
+          <div class="hud-score-row">
+            <div>
+              <div class="hud-sub" data-i18n="hudScore">BODOVI</div>
+              <div id="hud-score" class="hud-score-val">0</div>
+            </div>
+            <div id="hud-combo-wrap" class="combo-badge hidden">
+              <div class="hud-sub" data-i18n="hudCombo">SERIJA</div>
+              <div id="hud-combo" class="hud-combo-val">x2</div>
+            </div>
+            <div class="hud-actions">
+              <button id="btn-mute" class="icon-btn" data-i18n-title="btnMuteTitle" title="Uključi/isključi zvuk (M)" aria-label="Uključi/isključi zvuk">🔊</button>
+              <button id="btn-pause" class="icon-btn" data-i18n-title="btnPauseTitle" title="Pauza (P / Esc)" aria-label="Pauza">❚❚</button>
+            </div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label-row">
+              <span data-i18n="hudCity">BEOGRAD I ZEMUN</span>
+              <span id="hud-city-text">100%</span>
+            </div>
+            <div class="meter-track">
+              <div id="hud-city-bar" class="meter-fill meter-city" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boss health bar (only during Ace waves) -->
+      <div id="hud-boss-wrap" class="boss-wrap hidden">
+        <div class="boss-title">
+          <span data-i18n="hudBossWarn">⚠ NEPRIJATELJSKI AS U NALETU</span>
+          <span id="hud-boss-name">CRVENI DVOKRILAC · NEPRIJATELJSKI AS</span>
+        </div>
+        <div class="boss-track">
+          <div id="hud-boss-bar" class="boss-fill" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Center wave announcement -->
+      <div id="hud-announcement" class="announcement hidden">
+        <div id="announce-kicker" class="announce-kicker">BORENI ZADATAK</div>
+        <div id="announce-title" class="announce-title">TALAS 1</div>
+        <div id="announce-sub" class="announce-sub">Presretni neprijateljske izviđače iznad Save</div>
+      </div>
+
+      <!-- Bottom cockpit gauges & compact controls hint -->
+      <div class="hud-bottom">
+        <div id="hud-controls-hint" class="controls-hint"></div>
+        <div class="gauges-panel">
+          <div class="gauge-item">
+            <div class="gauge-label" data-i18n="gaugeSpeed">BRZINA</div>
+            <div class="gauge-value"><span id="gauge-speed">145</span> <small>km/h</small></div>
+          </div>
+          <div class="gauge-divider"></div>
+          <div class="gauge-item">
+            <div class="gauge-label" data-i18n="gaugeAlt">VISINA</div>
+            <div class="gauge-value"><span id="gauge-alt">620</span> <small>m</small></div>
+          </div>
+          <div class="gauge-divider"></div>
+          <div class="gauge-item">
+            <div class="gauge-label" data-i18n="gaugeKills">OBORENO</div>
+            <div class="gauge-value"><span id="gauge-kills">0</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TITLE & HANGAR SCREEN -->
+    <div id="screen-menu" class="overlay-screen">
+      <div class="hangar-card">
+        <header class="hangar-header">
+          <div class="hangar-lang-row">
+            <div class="factory-stamp">
+              <svg class="zmaj-emblem" viewBox="0 0 64 40" aria-hidden="true">
+                <path d="M10 14 L54 10 L54 15 L10 19 Z" fill="#d4a853"/>
+                <path d="M14 25 L50 22 L50 26 L14 29 Z" fill="#d4a853"/>
+                <path d="M19 16 L22 26 M43 12 L41 23" stroke="#f2e4c9" stroke-width="2"/>
+                <path d="M8 20 C18 16 42 17 55 19 L58 21 L54 23 C40 23 18 23 9 23 Z" fill="#f2e4c9"/>
+                <rect x="11" y="16" width="4" height="10" rx="1" fill="#b8292f"/>
+                <circle cx="31" cy="19" r="4.5" fill="#1f3b5c" stroke="#f2e4c9" stroke-width="1"/>
+                <circle cx="31" cy="19" r="2.3" fill="#f2e4c9"/>
+                <circle cx="31" cy="19" r="1" fill="#b8292f"/>
+              </svg>
+              <div class="stamp-text">
+                <div data-i18n="factoryName">ФАБРИКА АЕРОПЛАНА И ХИДРОАВИОНА „ЗМАЈ“</div>
+                <div class="stamp-sub" data-i18n="factorySub">ЗЕМУН · БЕОГРАД · KRALJEVINA SHS</div>
+              </div>
+            </div>
+            <div class="lang-switch" role="group" aria-label="Language / Jezik / Sprache">
+              <button type="button" class="lang-btn active" data-lang-btn="sr">SR</button>
+              <button type="button" class="lang-btn" data-lang-btn="en">EN</button>
+              <button type="button" class="lang-btn" data-lang-btn="de">DE</button>
+            </div>
+          </div>
+          <h1 class="game-title">ZMAJ FIZIR</h1>
+          <p class="game-subtitle" data-i18n="menuSubtitle">Vazdušna borba dvokrilaca iznad Beograda, Save i Dunava</p>
+        </header>
+
+        <section class="hangar-body">
+          <div class="hangar-section">
+            <div class="section-title">
+              <span data-i18n="secAircraft">1 · IZBOR AVIONA (HANGAR ZEMUN)</span>
+              <span id="menu-highscore" class="highscore-pill">REKORD U LETAČKOJ KNJIZI: 0</span>
+            </div>
+            <div id="aircraft-cards" class="aircraft-grid"></div>
+          </div>
+
+          <div class="hangar-section hangar-controls-row">
+            <div class="controls-box">
+              <div class="section-title" data-i18n="secControls">2 · KONTROLE</div>
+              <div class="key-grid">
+                <div class="key-item"><kbd>W A S D</kbd> / <kbd>← ↑ ↓ →</kbd> <span data-i18n="keyFly">Letenje i zaokret</span></div>
+                <div class="key-item"><kbd data-i18n="kbdSpace">RAZMAK</kbd> <span data-i18n="keyFire">Dvostruki mitraljez (Darne 7,92 mm)</span></div>
+                <div class="key-item"><kbd>SHIFT</kbd> <span data-i18n="keyRoll">Valjak (izbegavanje)</span></div>
+                <div class="key-item"><kbd>E</kbd> <span data-i18n="keyLoop">Petlja (vertikalni zaokret)</span></div>
+              </div>
+            </div>
+            <div class="options-box">
+              <div class="section-title" data-i18n="secOptions">3 · OPCIJE</div>
+              <div class="toggle-group">
+                <button id="btn-control-mode" class="option-toggle active">Tastatura</button>
+                <button id="btn-sound-toggle" class="option-toggle active">Zvuk: Uključen</button>
+              </div>
+              <p id="control-mode-desc" class="mode-desc"></p>
+            </div>
+          </div>
+        </section>
+
+        <footer class="hangar-footer">
+          <button id="btn-start" class="primary-btn">
+            <span data-i18n="btnStart">✦ ZAPOČNI BORBU IZNAD BEOGRADA ✦</span>
+          </button>
+          <div class="footer-note" data-i18n="footerNote">Odbrani Bežaniju, Kalemegdan i Zemun od neprijateljskih izviđača, lovaca i bombardera.</div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- PAUSE OVERLAY -->
+    <div id="screen-pause" class="overlay-screen hidden">
+      <div class="modal-card pause-card">
+        <div class="modal-kicker" data-i18n="pauseKicker">LET PAUZIRAN</div>
+        <h2 class="modal-title" data-i18n="pauseTitle">Motor u praznom hodu</h2>
+        <p class="modal-desc" data-i18n="pauseDesc">Vazdušni prostor iznad Beograda čuva tvoj sledeći kurs presretanja.</p>
+        <div class="pause-buttons">
+          <button id="btn-resume" class="primary-btn" data-i18n="btnResume">NASTAVI LET</button>
+          <button id="btn-pause-sound" class="secondary-btn">Zvuk: Uključen</button>
+          <button id="btn-pause-menu" class="secondary-btn" data-i18n="btnBackHangar">NAZAD U HANGAR</button>
+        </div>
+        <div class="pause-lang-row">
+          <div class="lang-switch" role="group" aria-label="Language / Jezik / Sprache">
+            <button type="button" class="lang-btn active" data-lang-btn="sr">SR</button>
+            <button type="button" class="lang-btn" data-lang-btn="en">EN</button>
+            <button type="button" class="lang-btn" data-lang-btn="de">DE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER / AFTER-ACTION REPORT -->
+    <div id="screen-gameover" class="overlay-screen hidden">
+      <div class="modal-card report-card">
+        <div id="report-kicker" class="modal-kicker">IZVEŠTAJ SA ZADATKA · KNJIGA LETENJA BEŽANIJA</div>
+        <h2 id="report-title" class="modal-title">Zmaj Fizir oboren iznad Beograda</h2>
+        <div id="report-rank" class="rank-banner">ČIN: LETARSKI KADET</div>
+
+        <div class="report-stats">
+          <div class="stat-cell">
+            <div class="stat-label" data-i18n="statScore">BODOVI</div>
+            <div id="rep-score" class="stat-val">0</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label" data-i18n="statWave">TALAS</div>
+            <div id="rep-wave" class="stat-val">1</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label" data-i18n="statKills">OBORENO</div>
+            <div id="rep-kills" class="stat-val">0</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label" data-i18n="statCombo">NAJBOLJA SERIJA</div>
+            <div id="rep-combo" class="stat-val">x1</div>
+          </div>
+        </div>
+
+        <div id="report-summary" class="report-summary"></div>
+
+        <div id="report-record-badge" class="record-badge hidden" data-i18n="recordBadge">★ NOVI REKORD U KNJIZI LETENJA ★</div>
+
+        <div class="report-actions">
+          <button id="btn-restart" class="primary-btn" data-i18n="btnRestart">POKRENI PONOVO</button>
+          <button id="btn-gameover-menu" class="secondary-btn" data-i18n="btnBackHangarShort">U HANGAR</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/i18n.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/entities.js"></script>
+  <script defer src="js/game.js"></script>
+</body>
+</html>
